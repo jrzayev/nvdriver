@@ -58,7 +58,7 @@ int main(void)
 {
     _Alignas(8) u8 storage[129] = {0};
     u8 *p = storage + 1;
-    u64 value = 4146069504ULL;
+    u64 value = 4294967297ULL;
     memcpy(p + 64, &value, sizeof(value));
 
     reply(0, 48, 0x40, 0, p, 128);
@@ -74,8 +74,8 @@ int main(void)
 """
 
         expected = [
-            "reply", "11 33 64 0 4146069504",
-            "reply", "11 33 62 7 4146069504",
+            "reply", "11 33 64 0 4294967297",
+            "reply", "11 33 62 7 4294967297",
             "reply", "11 33 64 0 0",
             "reply", "11 33 64 0 0",
             "reply", "11 33 50543 0 0",

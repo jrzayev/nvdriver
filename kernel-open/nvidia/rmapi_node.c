@@ -13217,7 +13217,7 @@ copy_top:
                 memcpy(&client, top, sizeof(client));
                 memcpy(&object, top + 8, sizeof(object));
                 /* A successful root allocation returns the client in hObjectNew. */
-                if (!st && !client && (id == 0 || id == 1 || id == 0x41))
+                if (!st && !client && id == 0x41)
                     client = object;
                 nv_rs_trace_rm_alloc(client, object, id, st,
                                      nv_rs_rmapi_alloc_size(id, params, length));
