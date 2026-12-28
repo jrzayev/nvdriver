@@ -33,6 +33,27 @@ class TestDmaBufCallbackProbe(unittest.TestCase):
                 check=True,
             )
 
+            source = (project_root / "kernel-open/nvidia/dmabuf_p2p.c").read_text()
+            start = source.index("static bool nv_rs_dmabuf_attach_allowed(")
+            end = source.index("\n}", start) + 2
+            fixture = """
+#include <stdbool.h>
+struct dma_buf_attachment;
+#include <linux/dma-buf.h>
+struct dma_buf_attachment {
+    const struct dma_buf_attach_ops *importer_ops;
+};
+extern bool dmabuf_p2p_dynamic;
+bool nv_rs_dmabuf_importer_drains_on_notify(struct dma_buf_attachment *);
+"""
+            subprocess.run(
+                ["cc", "-fsyntax-only", "-x", "c", "-I", str(srctree / "include"),
+                 *result.stdout.split(), "-"],
+                input=fixture + source[start:end],
+                text=True,
+                check=True,
+            )
+
             return result.stdout
 
     def test_old_kernel(self):
