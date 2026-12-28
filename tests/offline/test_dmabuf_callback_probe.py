@@ -18,16 +18,20 @@ class TestDmaBufCallbackProbe(unittest.TestCase):
             header_path.parent.mkdir(parents=True)
             header_path.write_text("struct dma_buf_attachment;\n" + header)
 
+            probes = project_root / "kernel-open/compat_probes.mk"
+            (srctree / probes.name).write_bytes(probes.read_bytes())
+
             makefile = (
-                f"srctree := {srctree}\n"
+                "srctree := .\n"
                 "LINUXINCLUDE := -I$(srctree)/include\n"
-                f"include {project_root}/kernel-open/compat_probes.mk\n"
+                "include compat_probes.mk\n"
                 "all:\n"
                 "\t@echo $(ccflags-y)\n"
             )
 
             result = subprocess.run(
                 ["make", "-s", "-f", "-", "all"],
+                cwd=srctree,
                 input=makefile,
                 text=True,
                 capture_output=True,
