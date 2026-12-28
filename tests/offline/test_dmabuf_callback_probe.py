@@ -16,10 +16,11 @@ class TestDmaBufCallbackProbe(unittest.TestCase):
             srctree = Path(tmpdir)
             header_path = srctree / "include/linux/dma-buf.h"
             header_path.parent.mkdir(parents=True)
-            header_path.write_text(header)
+            header_path.write_text("struct dma_buf_attachment;\n" + header)
 
             makefile = (
                 f"srctree := {srctree}\n"
+                "LINUXINCLUDE := -I$(srctree)/include\n"
                 f"include {project_root}/kernel-open/compat_probes.mk\n"
                 "all:\n"
                 "\t@echo $(ccflags-y)\n"
@@ -70,6 +71,7 @@ void dma_buf_move_notify(struct dma_buf_attachment *attach);
 
     def test_google_7_0_kernel(self):
         output = self.run_probe("""
+/* Newer kernels use (*invalidate_mappings). */
 struct dma_buf_attach_ops {
     void (*move_notify)(struct dma_buf_attachment *attach);
 };
@@ -81,7 +83,8 @@ void dma_buf_invalidate_mappings(struct dma_buf_attachment *attach);
         self.assertNotIn(OPS_INVALIDATE_MAPPINGS, output)
 
     def test_kernel_7_1_or_newer(self):
-        for callback in ("(*invalidate_mappings)", "(* invalidate_mappings)", "( *\tinvalidate_mappings )"):
+        for callback in ("(*invalidate_mappings)", "(* invalidate_mappings)",
+                         "( *\tinvalidate_mappings )", "(*\ninvalidate_mappings)"):
             with self.subTest(callback=callback):
                 output = self.run_probe(f"""
 struct dma_buf_attach_ops {{
