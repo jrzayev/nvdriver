@@ -12,19 +12,18 @@ class TestRmAllocTraceSize(unittest.TestCase):
 
         text = source.read_text()
 
-        match = re.search(
-            r"^static u64 nv_rs_rmapi_alloc_size\(.*?^\}",
+        helpers = re.search(
+            r"^static bool nv_rs_rmapi_rm_op_status\(.*?^\}\n\n"
+            r"static u64 nv_rs_rmapi_alloc_size\(.*?^\}",
             text,
             re.M | re.S,
         )
-        self.assertIsNotNone(
-            match,
-            "nv_rs_rmapi_alloc_size() not found",
-        )
-
-        function = match.group(0)
+        emission = re.search(r"^copy_top:(.*?)^    /\* As nvidia_ioctl:", text, re.M | re.S)
+        self.assertIsNotNone(helpers)
+        self.assertIsNotNone(emission)
 
         harness = r"""
+#include <stdbool.h>
 #include <stdint.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -34,40 +33,50 @@ typedef uint8_t u8;
 typedef uint32_t u32;
 typedef uint64_t u64;
 
-""" + function + r"""
+""" + helpers.group(0) + r"""
+
+#define nv_rs_trace_rm_op(...) ((void)0)
+
+static void nv_rs_trace_rm_alloc(u32 client, u32 object, u32 class_id, u32 status, u64 size)
+{
+    printf("%u %u %u %u %llu\n", client, object, class_id, status,
+           (unsigned long long)size);
+}
+
+static void reply(long result, u32 size, u32 class_id, u32 status, u8 *params, size_t length)
+{
+    struct { u32 command, size; } request = {0x2b, size};
+    u32 words[12] = {11, 22, 33, class_id};
+    u8 *top = (u8 *)words;
+    words[size == 48 ? 10 : 7] = status;
+
+    puts("reply");
+""" + emission.group(1) + r"""
+}
 
 int main(void)
 {
     _Alignas(8) u8 p[128] = {0};
     u64 value = 4146069504ULL;
-
     memcpy(p + 64, &value, sizeof(value));
 
-    printf("%llu\n",
-        (unsigned long long)nv_rs_rmapi_alloc_size(0x40, p, 128));
-
-    printf("%llu\n",
-        (unsigned long long)nv_rs_rmapi_alloc_size(0x3e, p, 72));
-
-    printf("%llu\n",
-        (unsigned long long)nv_rs_rmapi_alloc_size(0x40, p, 71));
-
-    printf("%llu\n",
-        (unsigned long long)nv_rs_rmapi_alloc_size(0x40, NULL, 0));
-
-    printf("%llu\n",
-        (unsigned long long)nv_rs_rmapi_alloc_size(0xc56f, p, 128));
-
+    reply(0, 48, 0x40, 0, p, 128);
+    reply(0, 32, 0x3e, 7, p, 72);
+    reply(0, 48, 0x40, 0, p, 71);
+    reply(0, 48, 0x40, 0, NULL, 0);
+    reply(0, 48, 0xc56f, 0, p, 128);
+    reply(-22, 48, 0x40, 0, p, 128);
     return 0;
 }
 """
 
         expected = [
-            4146069504,
-            4146069504,
-            0,
-            0,
-            0,
+            "reply", "11 33 64 0 4146069504",
+            "reply", "11 33 62 7 4146069504",
+            "reply", "11 33 64 0 0",
+            "reply", "11 33 64 0 0",
+            "reply", "11 33 50543 0 0",
+            "reply",
         ]
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -97,12 +106,7 @@ int main(void)
                 check=True,
             )
 
-        actual = [
-            int(line)
-            for line in result.stdout.splitlines()
-        ]
-
-        self.assertEqual(actual, expected)
+        self.assertEqual(result.stdout.splitlines(), expected)
 
 
 if __name__ == "__main__":

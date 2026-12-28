@@ -124,6 +124,10 @@ TRACE_EVENT(rm_op,
 		  __entry->escape, __entry->id, __entry->status)
 );
 
+/* One event per userspace RM_ALLOC with a decodable RM status at copy_top,
+ * including RM failures. The ioctl must have succeeded at that point, so
+ * dispatcher rejections such as -EINVAL are excluded. The final copy to
+ * userspace can still fail after the event. */
 TRACE_EVENT(rm_alloc,
 	TP_PROTO(u32 client, u32 object, u32 class_id, u32 status, u64 size),
 	TP_ARGS(client, object, class_id, status, size),
