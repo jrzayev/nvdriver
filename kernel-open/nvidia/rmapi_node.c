@@ -12784,9 +12784,11 @@ static bool nv_rs_rmapi_rm_op_status(u32 command, const u8 *top, u32 size, u32 *
 
 static u64 nv_rs_rmapi_alloc_size(u32 class_id, const u8 *params, size_t length)
 {
+    u64 size = 0;
+
     if ((class_id == 0x3e || class_id == 0x40) && length >= 72)
-        return *(const u64 *)(params + 64);
-    return 0;
+        memcpy(&size, params + 64, sizeof(size));
+    return size;
 }
 
 static long nv_rs_rmapi_ioctl(struct file *file, unsigned int command, unsigned long argument)
@@ -13209,9 +13211,17 @@ copy_top:
         if (nv_rs_rmapi_rm_op_status(request.command, top, request.size, &id, &st)) {
             if (st != 0)
                 nv_rs_trace_rm_op(*(u32 *)top, request.command, id, st);
-            if (request.command == 0x2b)
-                nv_rs_trace_rm_alloc(*(u32 *)top, *(u32 *)(top + 8), id, st,
+            if (request.command == 0x2b) {
+                u32 client, object;
+
+                memcpy(&client, top, sizeof(client));
+                memcpy(&object, top + 8, sizeof(object));
+                /* A successful root allocation returns the client in hObjectNew. */
+                if (!st && !client && (id == 0 || id == 1 || id == 0x41))
+                    client = object;
+                nv_rs_trace_rm_alloc(client, object, id, st,
                                      nv_rs_rmapi_alloc_size(id, params, length));
+            }
         }
     }
     /* As nvidia_ioctl: the block goes back whatever the result is. A dma-buf fd it carries is

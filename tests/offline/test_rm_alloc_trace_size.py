@@ -46,7 +46,7 @@ static void nv_rs_trace_rm_alloc(u32 client, u32 object, u32 class_id, u32 statu
 static void reply(long result, u32 size, u32 class_id, u32 status, u8 *params, size_t length)
 {
     struct { u32 command, size; } request = {0x2b, size};
-    u32 words[12] = {11, 22, 33, class_id};
+    u32 words[12] = {class_id == 0x41 ? 0 : 11, 22, 33, class_id};
     u8 *top = (u8 *)words;
     words[size == 48 ? 10 : 7] = status;
 
@@ -56,7 +56,8 @@ static void reply(long result, u32 size, u32 class_id, u32 status, u8 *params, s
 
 int main(void)
 {
-    _Alignas(8) u8 p[128] = {0};
+    _Alignas(8) u8 storage[129] = {0};
+    u8 *p = storage + 1;
     u64 value = 4146069504ULL;
     memcpy(p + 64, &value, sizeof(value));
 
@@ -65,6 +66,8 @@ int main(void)
     reply(0, 48, 0x40, 0, p, 71);
     reply(0, 48, 0x40, 0, NULL, 0);
     reply(0, 48, 0xc56f, 0, p, 128);
+    reply(0, 48, 0x41, 0, NULL, 0);
+    reply(0, 32, 0x41, 7, NULL, 0);
     reply(-22, 48, 0x40, 0, p, 128);
     return 0;
 }
@@ -76,6 +79,8 @@ int main(void)
             "reply", "11 33 64 0 0",
             "reply", "11 33 64 0 0",
             "reply", "11 33 50543 0 0",
+            "reply", "33 33 65 0 0",
+            "reply", "0 33 65 7 0",
             "reply",
         ]
 
