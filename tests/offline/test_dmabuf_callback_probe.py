@@ -60,16 +60,18 @@ void dma_buf_invalidate_mappings(struct dma_buf_attachment *attach);
         self.assertNotIn(OPS_INVALIDATE_MAPPINGS, output)
 
     def test_kernel_7_1_or_newer(self):
-        output = self.run_probe("""
-struct dma_buf_attach_ops {
-    void (*invalidate_mappings)(struct dma_buf_attachment *attach);
-};
+        for callback in ("(*invalidate_mappings)", "(* invalidate_mappings)", "( *\tinvalidate_mappings )"):
+            with self.subTest(callback=callback):
+                output = self.run_probe(f"""
+struct dma_buf_attach_ops {{
+    void {callback}(struct dma_buf_attachment *attach);
+}};
 
 void dma_buf_invalidate_mappings(struct dma_buf_attachment *attach);
 """)
 
-        self.assertIn(INVALIDATE_MAPPINGS, output)
-        self.assertIn(OPS_INVALIDATE_MAPPINGS, output)
+                self.assertIn(INVALIDATE_MAPPINGS, output)
+                self.assertIn(OPS_INVALIDATE_MAPPINGS, output)
 
 
 if __name__ == "__main__":

@@ -196,7 +196,7 @@ NV_RS_DMABUF_H := $(srctree)/include/linux/dma-buf.h
 ifeq ($(shell grep -q 'dma_buf_invalidate_mappings' $(NV_RS_DMABUF_H) 2>/dev/null && echo y),y)
 ccflags-y += -DNV_RS_HAVE_DMABUF_INVALIDATE_MAPPINGS
 endif
-ifeq ($(shell grep -qF '(*invalidate_mappings)' $(NV_RS_DMABUF_H) 2>/dev/null && echo y),y)
+ifeq ($(shell grep -qE '\([[:space:]]*\*[[:space:]]*invalidate_mappings[[:space:]]*\)' $(NV_RS_DMABUF_H) 2>/dev/null && echo y),y)
 ccflags-y += -DNV_RS_HAVE_DMABUF_OPS_INVALIDATE_MAPPINGS
 endif
 ifeq ($(shell grep -q 'dma_buf_attach_revocable' $(NV_RS_DMABUF_H) 2>/dev/null && echo y),y)
