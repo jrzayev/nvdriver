@@ -2455,6 +2455,7 @@ MOCK_SUPPORT_C = textwrap.dedent(
     int nv_rs_procfs_params_show(struct seq_file *m, void *v) { (void)m; (void)v; return 0; }
     int nv_rs_registry_read_u32(const char *k, u32 *v) { (void)k; (void)v; return -ENOENT; }
     void nv_rs_trace_rm_op(u32 c, u32 e, u32 id, u32 st) { (void)c; (void)e; (void)id; (void)st; }
+    void nv_rs_trace_rm_alloc(u32 c, u32 o, u32 id, u32 st, u64 sz) { (void)c; (void)o; (void)id; (void)st; (void)sz; }
     void nv_rs_trace_fail(const char *m, const char *f, s64 v, u32 b) { (void)m; (void)f; (void)v; (void)b; }
     void nv_rs_trace_emit_line(u32 c, const char *fmt, ...) { (void)c; (void)fmt; }
     bool nv_rs_uvm_gpu_in_use(u32 gpu_id) { (void)gpu_id; return false; }
