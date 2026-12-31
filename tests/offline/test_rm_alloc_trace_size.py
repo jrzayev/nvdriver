@@ -1,8 +1,14 @@
 import pathlib
 import re
 import subprocess
+import sys
 import tempfile
 import unittest
+
+_VM_TESTS = str(pathlib.Path(__file__).resolve().parents[1] / "vm")
+if _VM_TESTS not in sys.path:
+    sys.path.insert(0, _VM_TESTS)
+from cc_helper import cc_cmd  # noqa: E402
 
 
 class TestRmAllocTraceSize(unittest.TestCase):
@@ -93,7 +99,7 @@ int main(void)
 
             subprocess.run(
                 [
-                    "cc",
+                    *cc_cmd(),
                     "-Wall",
                     "-Werror",
                     "-std=c11",
